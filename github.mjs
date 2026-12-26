@@ -1,7 +1,8 @@
 // Reads GitHub through the Sprites connector. The Sprite never holds a GitHub key.
 // Only GET requests are made. Private repositories are always dropped, because the page is public.
 import { smells, unanswered } from './code.mjs';
-const GATEWAY = process.env.GATEWAY || 'https://api.sprites.dev/v1/gateway';
+// Newer Sprites (Sprites 2) use the first address, older ones the second. Each works only on its own kind.
+const GATEWAYS = process.env.GATEWAY ? [process.env.GATEWAY] : ['http://sprite.internal/v1/gateway', 'https://api.sprites.dev/v1/gateway'];
 const MAX_PRS = 12;
 
 async function get(url) {
@@ -21,8 +22,17 @@ export function findGithub(list) {
   return hit ? String(hit.gateway_base_url).replace(/\/$/, '') : null;
 }
 
-export async function connect() {
-  const base = process.env.GITHUB_BASE || findGithub(await get(`${GATEWAY}/list`));
+// The first gateway that answers is this Sprite's own.
+async function listConnectors(gateways) {
+  const failed = [];
+  for (const g of gateways) {
+    try { return await get(`${g}/list`); } catch (e) { failed.push(`${g}: ${e.message}`); }
+  }
+  throw new Error(`No connector gateway answered. ${failed.join('; ')}`);
+}
+
+export async function connect(gateways = GATEWAYS) {
+  const base = process.env.GITHUB_BASE || findGithub(await listConnectors(gateways));
   if (!base) throw new Error('No GitHub connector found. Add one in the Fly dashboard: Sprites, Connectors.');
   return base;
 }
