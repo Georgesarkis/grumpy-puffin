@@ -35,5 +35,5 @@ The Sprite sleeps when nobody looks. The first visit of the day wakes it and sta
 | `BRAIN=claude` | Use the Claude Code on the Sprite (sign in there first). Without it: built-in insults |
 | `EVERY_HOURS` | Hours between roasts, 20 by default |
 
-## Made before Hack-mas started
-The puffin and eagle drawings come from BytePuffin's own PuffinWatch work. The sweater, page and agent are new.
+## Artwork
+The puffin and eagle are BytePuffin's own drawings, first made for another BytePuffin project. The sweater, page and agent were made for Hack-mas.
