@@ -22,7 +22,7 @@ Built for Fly.io Hack-mas 2026. Runs on a Sprite, reads GitHub through a Sprites
 ## Put it on a Sprite
 1. Fly dashboard: Sprites, Connectors, add GitHub. Give access to Sprites whose name starts with `grumpy-puffin`.
 2. `fly sprites create --skip-console grumpy-puffin && fly sprites use grumpy-puffin`
-3. `fly sprites exec -- bash -c "cd /home/sprite && git clone REPO_URL grumpy-puffin"`
+3. `fly sprites exec -- bash -c "cd /home/sprite && git clone https://github.com/Georgesarkis/grumpy-puffin grumpy-puffin"`
 4. Test one morning: `fly sprites exec -- bash -c "cd /home/sprite/grumpy-puffin && REPOS=owner/name npm run roast"`
 5. Keep it running: `fly sprites exec -- sprite-env services create web --cmd env --args "REPOS=owner/name,node,server.mjs" --dir /home/sprite/grumpy-puffin --http-port 8080` (one repository here, because commas split the arguments)
 6. Show the world: `fly sprites config update --url-auth public`
