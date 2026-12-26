@@ -1,0 +1,9 @@
+{
+  "name": "grumpy-puffin",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A rude puffin in an ugly sweater that roasts your open pull requests every morning.",
+  "engines": { "node": ">=20" },
+  "scripts": { "start": "node server.mjs", "demo": "DEMO=1 node server.mjs", "roast": "node agent.mjs", "test": "node --test" }
+}

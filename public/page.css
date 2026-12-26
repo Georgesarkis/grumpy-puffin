@@ -1,0 +1,39 @@
+:root{--red:#b3122b;--green:#0c6b3c;--mustard:#f2b41b;--pink:#ff5fa8;--cream:#fff3da;--ink:#1b1210}
+*{box-sizing:border-box}
+html{overflow-x:clip}
+body{margin:0;background:var(--red);color:var(--ink);font:18px/1.4 "Chalkboard SE","Comic Sans MS","Comic Neue","Comic Relief",ui-rounded,sans-serif;overflow-x:hidden}
+#knit{position:absolute;inset:0 0 auto 0;z-index:-1;display:block}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+main{max-width:1080px;margin:0 auto;padding:0 20px 48px}
+#lights{position:relative;height:44px;overflow:hidden}
+#lights i{position:absolute;top:var(--y);width:15px;height:21px;border-radius:50% 50% 50% 50%/38% 38% 62% 62%;border:2px solid var(--ink);background:var(--c);animation:glow 2.8s ease-in-out infinite alternate;animation-delay:var(--d)}
+#lights svg{position:absolute;inset:0;width:100%;height:100%}
+@keyframes glow{from{filter:brightness(.62)}to{filter:brightness(1.15)}}
+#stage{display:grid;grid-template-columns:1fr 330px;gap:28px;align-items:center;min-height:350px}
+#speech{margin:0;justify-self:end;max-width:560px;background:var(--cream);border:5px solid var(--ink);border-radius:26px;padding:22px 26px;font-size:clamp(23px,3.1vw,36px);line-height:1.2;font-weight:700;position:relative;text-wrap:balance}
+#speech:after{content:"";position:absolute;right:-26px;top:50%;width:30px;height:30px;background:var(--cream);border:solid var(--ink);border-width:5px 5px 0 0;transform:translate(-9px,-50%) rotate(45deg)}
+#cast{position:relative;height:350px}
+#puffin{position:absolute;inset:0;margin:auto;width:310px;height:341px;transform-origin:50% 95%;animation:huff 3.6s ease-in-out infinite}
+#puffin img,#wear{position:absolute;inset:0;width:100%;height:100%}
+@keyframes huff{50%{transform:scale(1.02,.975)}}
+.panic #puffin,.eagle #puffin{animation:run 1.7s ease-in-out infinite}
+@keyframes run{0%,100%{transform:translateX(-14px) rotate(-4deg)}50%{transform:translateX(14px) rotate(4deg)}}
+.hurt #puffin{animation:huff 5s ease-in-out infinite;transform:rotate(0)}
+#eagle{position:absolute;width:215px;right:-118px;top:-84px;z-index:2;animation:swoop 5s ease-in-out infinite}
+@keyframes swoop{0%,100%{transform:translate(0,0) rotate(4deg)}50%{transform:translate(-20px,14px) rotate(-7deg)}}
+#patches{list-style:none;margin:30px 0 0;padding:0;display:grid;align-items:start;gap:26px;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr))}
+.patch{position:relative;background:var(--cream);border-radius:14px;padding:22px 24px 20px;outline:4px dashed var(--ink);outline-offset:-11px;border:9px solid var(--p);transform:rotate(var(--r))}
+.patch:nth-child(4n+1){--p:var(--pink);--r:-.8deg}.patch:nth-child(4n+2){--p:var(--mustard);--r:.7deg}.patch:nth-child(4n+3){--p:#38b6c9;--r:.5deg}.patch:nth-child(4n){--p:#8ed13f;--r:-.6deg}
+.patch h2{margin:0;font-size:19px;line-height:1.25;overflow-wrap:anywhere}
+.patch a{color:inherit}.patch a:focus-visible{outline:4px solid var(--green);outline-offset:3px}
+.facts{margin:3px 0 12px;font-size:16px;color:#5a463e}
+.roast{margin:0 0 14px;font-size:23px;line-height:1.24;font-weight:700;overflow-wrap:anywhere}
+.jab{margin:0 0 12px;overflow-wrap:anywhere}
+.note{background:#ffd9e8;border:4px solid var(--ink);border-radius:10px;padding:12px 16px;margin:0 0 14px}.note .roast{margin:0}.who{margin:0;font-size:16px}
+blockquote{margin:4px 0 10px;padding:8px 12px;background:#fff;border-radius:6px;overflow-wrap:anywhere}
+.order{display:inline-block;margin:0;background:var(--green);color:#fff;font-weight:700;padding:6px 14px;border-radius:8px}
+.victim .order{background:var(--red)}
+#foot{margin-top:34px;background:var(--ink);color:var(--cream);border-radius:12px;padding:14px 18px;font-size:16px}
+[hidden]{display:none!important}
+@media(max-width:760px){#stage{grid-template-columns:1fr;gap:26px;padding-top:4px}#speech{justify-self:center}#speech:after{right:50%;top:auto;bottom:-22px;border-width:0 5px 5px 0;transform:translateX(50%) rotate(45deg)}#cast{height:330px}#eagle{width:150px;right:-14px;top:-34px}#puffin{width:270px;height:297px}.patch{padding:18px 16px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
