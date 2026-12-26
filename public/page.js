@@ -21,7 +21,7 @@ function knit() {
   const text = lines(words.join(' '), cols), textRows = text.length * 9;
   heroPad = (top + textRows + 3) * S;
   document.querySelector('header').style.height = heroPad + 'px';
-  const H = document.body.scrollHeight, rows = Math.ceil(H / (S * .9)) + 1, dpr = Math.min(2, devicePixelRatio || 1);
+  const H = Math.max(document.body.scrollHeight, innerHeight), rows = Math.ceil(H / (S * .9)) + 1, dpr = Math.min(2, devicePixelRatio || 1);
   cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px';
   const grid = Array.from({ length: rows }, () => new Array(cols).fill('r'));
   const band = (y, pat, bg) => pat.forEach((line, i) => { const row = grid[y + i]; if (row) for (let x = 0; x < cols; x++) { const c = line[x % line.length]; row[x] = c === '.' ? bg : c; } });
