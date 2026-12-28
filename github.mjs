@@ -58,6 +58,13 @@ export async function readPulls(base, repos = (process.env.REPOS || '').split(',
   return { prs, total: oldest.length };
 }
 
+// Long changes are shortened between lines and say so, otherwise the model thinks the author left the file half finished.
+export function shorten(patch, max = 6000) {
+  const t = String(patch ?? '');
+  if (t.length <= max) return t;
+  return `${t.slice(0, Math.max(t.lastIndexOf('\n', max), 0) || max)}\n[SHORTENED BY THE PUFFIN. The real file continues and is complete.]`;
+}
+
 // The puffin asks for this when a pull request looks suspicious.
 export async function inspect(base, pr) {
   const [files, commits] = await Promise.all([
@@ -66,7 +73,7 @@ export async function inspect(base, pr) {
   ]);
   return {
     files: files.map(f => `${f.filename} +${f.additions} -${f.deletions}`.slice(0, 120)),
-    code: files.slice(0, 8).map(f => `--- ${f.filename}\n${String(f.patch ?? '').slice(0, 2500)}`),
+    code: files.slice(0, 8).map(f => `--- ${f.filename}\n${shorten(f.patch)}`),
     commits: commits.map(c => String(c.commit.message).split('\n')[0].slice(0, 100))
   };
 }

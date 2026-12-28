@@ -86,3 +86,10 @@ test('an unanswered comment leads the speech and the order', () => {
   const p = { ...pr, smells: [], waiting: [{ by: 'ann', days: 4, text: 'Split this.' }] };
   const r = rules([p], mem, []); assert.match(r.speech, /ann/); assert.equal(r.roasts[p.id].order, 'Answer ann.'); assert.match(r.roasts[p.id].review, /ann told you 4 days ago/);
 });
+
+test('a long change is shortened between lines and says so', async () => {
+  const { shorten } = await import('../github.mjs');
+  assert.equal(shorten('+a\n+b'), '+a\n+b'); assert.equal(shorten(undefined), '');
+  const cut = shorten('+const x = "abc";\n'.repeat(1000));
+  assert.match(cut, /\+const x = "abc";\n\[SHORTENED BY THE PUFFIN/); assert.ok(cut.length < 6100);
+});
