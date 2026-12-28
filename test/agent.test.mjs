@@ -93,3 +93,16 @@ test('a long change is shortened between lines and says so', async () => {
   const cut = shorten('+const x = "abc";\n'.repeat(1000));
   assert.match(cut, /\+const x = "abc";\n\[SHORTENED BY THE PUFFIN/); assert.ok(cut.length < 6100);
 });
+
+test('the voice records only new lines, cleans up old ones and never breaks the morning', async () => {
+  const { record, clips, lines, clipName } = await import('../voice.mjs');
+  const s = { speech: 'Hm.', prs: [{ review: null, roast: 'Old.', code: null, order: 'Merge it.' }] }, v = join(dir, 'voice');
+  assert.deepEqual(lines(s), ['Hm.', 'Old.', 'Merge it.']);
+  assert.equal(await record(s, v, ''), false);
+  const f = join(dir, 'py'); writeFileSync(f, `#!/usr/bin/env node\nlet i='';process.stdin.on('data',d=>i+=d).on('end',()=>JSON.parse(i).clips.forEach(c=>require('fs').writeFileSync(process.argv[3]+'/'+c.file,'x')))\n`); chmodSync(f, 0o755);
+  assert.equal(await record(s, v, dir, f), true);
+  assert.equal((await clips(s, v))['Old.'], `/voice/${clipName('Old.')}`);
+  const next = { speech: 'New.', prs: [] }; await record(next, v, dir, f);
+  assert.deepEqual(await clips(s, v), {}); assert.equal(Object.keys(await clips(next, v)).length, 1);
+  assert.equal(await record({ speech: 'Boom.', prs: [] }, v, dir, '/no/such/program'), false);
+});

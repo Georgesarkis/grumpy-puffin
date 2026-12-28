@@ -69,7 +69,8 @@ function note(c, jab) {
 }
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
-function show({ state: s, working, error, demo }) {
+function show({ state: s, working, error, demo, voice: v }) {
+  hush(); voice = v || {}; $('talk').hidden = !s || !canTalk();
   if (!s) { $('speech').textContent = error ? `${error} I blame you.` : `Reading your pull requests. This will hurt.`; return; }
   $('stage').className = s.mood;
   $('bird').src = `/art/${{ calm: 'calm', panic: 'panic', eagle: 'panic', hurt: 'hurt' }[s.mood] || 'calm'}.svg`;
@@ -88,6 +89,34 @@ function show({ state: s, working, error, demo }) {
   $('foot').textContent = `${demo ? 'Demo with made-up pull requests. ' : ''}Last grumble: ${new Date(s.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}.${more}${left}${working ? ' Grumbling again right now.' : ''}`;
   requestAnimationFrame(knit);
 }
+
+// He reads the page out loud, one line at a time. Sound files if we have them, otherwise the browser's own voice.
+let voice = {}, turn = 0, audio = null;
+const canTalk = () => Object.keys(voice).length > 0 || 'speechSynthesis' in window;
+function hush() {
+  turn++; audio?.pause(); audio = null; if ('speechSynthesis' in window) speechSynthesis.cancel();
+  document.body.classList.remove('talking'); document.querySelectorAll('.saying').forEach(e => e.classList.remove('saying')); $('talk').textContent = 'Make him talk';
+}
+const play = url => new Promise((ok, fail) => { audio = new Audio(url); audio.onended = ok; audio.onerror = fail; audio.play().catch(fail); });
+const browserSay = text => new Promise(ok => {
+  if (!('speechSynthesis' in window)) return ok();
+  const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.pitch = 1.8; u.rate = 1.1; u.onend = u.onerror = ok; speechSynthesis.speak(u);
+});
+async function talk() {
+  if (document.body.classList.contains('talking')) return hush();
+  hush(); const mine = turn; document.body.classList.add('talking'); $('talk').textContent = 'Shut up, puffin';
+  const parts = [$('speech'), ...[...document.querySelectorAll('.patch')].slice(0, 3).flatMap(p => [...p.querySelectorAll('.roast,.jab,.order')])];
+  for (const e of parts) {
+    const text = e.textContent;
+    if (mine !== turn) return;
+    e.classList.add('saying'); e.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+    try { if (voice[text]) await play(voice[text]); else await browserSay(text); } catch { if (mine === turn) await browserSay(text); }
+    e.classList.remove('saying');
+    if (mine === turn) await new Promise(ok => setTimeout(ok, 250));
+  }
+  if (mine === turn) hush();
+}
+$('talk').addEventListener('click', talk); $('puffin').addEventListener('click', talk);
 
 let last = '';
 async function tick() {

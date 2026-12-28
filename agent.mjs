@@ -3,9 +3,11 @@ import { readFile, writeFile, mkdir, rename } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { connect, readPulls, inspect } from './github.mjs';
 import { think, shame } from './brain.mjs';
+import { record } from './voice.mjs';
 
 const DIR = process.env.DATA_DIR || new URL('./data', import.meta.url).pathname;
 const FILE = `${DIR}/state.json`;
+export const VOICE = `${DIR}/voice`;
 
 export const load = async () => { try { return JSON.parse(await readFile(FILE, 'utf8')); } catch { return null; } };
 const today = () => new Date().toISOString().slice(0, 10);
@@ -43,6 +45,7 @@ export async function morning({ base, day } = {}) {
   };
   await mkdir(DIR, { recursive: true });
   await writeFile(`${FILE}.tmp`, JSON.stringify(state, null, 1)); await rename(`${FILE}.tmp`, FILE);
+  await record(state, VOICE);
   return state;
 }
 

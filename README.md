@@ -9,6 +9,7 @@ Built for Fly.io Hack-mas 2026. Runs on a Sprite, reads GitHub through a Sprites
 - **Code quality and architecture.** SQL inside a screen, giant files, no tests, swallowed errors, `any`, junk drawer files, changes smeared over many folders.
 - **It holds grudges.** It remembers every morning. Old pull request: the eagle comes. Ignore that too: the puffin ends up bandaged.
 - **It decides where to look.** With Claude as its brain, it picks up to two pull requests to open and read before it judges.
+- **It talks.** Press "Make him talk" and he reads the roast out loud in his own squeaky voice.
 - **It also helps.** Every roast ends with one thing to do now.
 
 ## Safe by design
@@ -33,6 +34,7 @@ The Sprite sleeps when nobody looks. The first visit of the day wakes it and sta
 |---|---|
 | `REPOS` | `owner/name`, comma separated. Empty: your 30 most recently pushed public ones |
 | `BRAIN=claude` | Use the Claude Code on the Sprite (sign in there first). Without it: built-in insults |
+| `VOICE_DIR` | Folder with a Python `venv` that has `kokoro-onnx`, plus `kokoro-v1.0.int8.onnx` and `voices-v1.0.bin` from the kokoro-onnx releases. Without it: the browser's own voice |
 | `EVERY_HOURS` | Hours between roasts, 20 by default |
 
 ## Artwork

@@ -1,7 +1,8 @@
 // Serves the page. The first visit of a new morning wakes the Sprite, and the puffin gets to work.
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { load, morning } from './agent.mjs';
+import { load, morning, VOICE } from './agent.mjs';
+import { clips } from './voice.mjs';
 
 const PORT = Number(process.env.PORT || 8080), EVERY = Number(process.env.EVERY_HOURS || 20) * 36e5;
 const FILES = { '/': ['index.html', 'text/html; charset=utf-8'], '/page.js': ['page.js', 'text/javascript; charset=utf-8'], '/page.css': ['page.css', 'text/css; charset=utf-8'],
@@ -19,7 +20,7 @@ function wake(state) {
 export const server = http.createServer(async (req, res) => {
   const path = new URL(req.url, 'http://x').pathname;
   const head = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-cache',
-    'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'" };
+    'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'" };
   try {
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, head); return res.end(); }
     if (path === '/api/state') {
@@ -27,7 +28,12 @@ export const server = http.createServer(async (req, res) => {
       wake(s);
       const { memory, ...open } = s ?? {};
       res.writeHead(200, { ...head, 'Content-Type': 'application/json' });
-      return res.end(JSON.stringify({ state: s ? open : null, working: !!running, error, demo: !!process.env.DEMO }));
+      return res.end(JSON.stringify({ state: s ? open : null, working: !!running, error, demo: !!process.env.DEMO, voice: s ? await clips(s, VOICE) : {} }));
+    }
+    const clip = path.match(/^\/voice\/([0-9a-f]{16}\.wav)$/);
+    if (clip) {
+      const sound = await readFile(`${VOICE}/${clip[1]}`).catch(() => null);
+      res.writeHead(sound ? 200 : 404, { ...head, 'Content-Type': 'audio/wav' }); return res.end(sound ?? undefined);
     }
     const f = FILES[path];
     if (!f) { res.writeHead(404, head); return res.end('Nothing here. The puffin is not surprised.'); }
