@@ -106,3 +106,19 @@ test('the voice records only new lines, cleans up old ones and never breaks the 
   assert.deepEqual(await clips(s, v), {}); assert.equal(Object.keys(await clips(next, v)).length, 1);
   assert.equal(await record({ speech: 'Boom.', prs: [] }, v, dir, '/no/such/program'), false);
 });
+
+test('many pull requests: never more than four calls at once, and a refused call is tried again', async () => {
+  let now = 0, most = 0, refused = 0;
+  const srv = http.createServer((q, r) => {
+    most = Math.max(most, ++now);
+    setTimeout(() => {
+      now--; const p = new URL(q.url, 'http://x').pathname;
+      if (p.endsWith('/7/reviews') && !refused++) { r.statusCode = 502; return r.end('stream limit'); }
+      r.end(JSON.stringify(p === '/repos/me/big' ? { full_name: 'me/big', private: false } : p.endsWith('/pulls') ? [...Array(10)].map((_, i) => ({ number: i + 1, created_at: ago(5) }))
+        : /pulls\/\d+$/.test(p) ? { title: 'x', created_at: ago(5), updated_at: ago(5), additions: 1, deletions: 0 } : []));
+    }, 5);
+  });
+  await new Promise(ok => srv.listen(0, '127.0.0.1', ok));
+  const r = await readPulls(`http://127.0.0.1:${srv.address().port}`, ['me/big']); srv.close();
+  assert.equal(r.prs.length, 10); assert.equal(most, 4); assert.equal(refused, 2);
+});

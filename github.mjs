@@ -4,10 +4,19 @@ import { smells, unanswered } from './code.mjs';
 const GATEWAY = process.env.GATEWAY || 'https://api.sprites.dev/v1/gateway';
 const MAX_PRS = 12;
 
+// The connector refuses too many calls at once, so at most four run together, and a refused call (502) gets two more tries.
+let busy = 0; const queue = [];
 async function get(url) {
-  const r = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(20000) });
-  if (!r.ok) throw new Error(`${r.status} from ${new URL(url).pathname}: ${(await r.text()).slice(0, 200)}`);
-  return r.json();
+  if (busy >= 4) await new Promise(ok => queue.push(ok)); else busy++;
+  try {
+    for (let left = 2; ; left--) {
+      const r = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(20000) });
+      if (r.ok) return await r.json();
+      const why = (await r.text()).slice(0, 200);
+      if (r.status !== 502 || !left) throw new Error(`${r.status} from ${new URL(url).pathname}: ${why}`);
+      await new Promise(ok => setTimeout(ok, 600));
+    }
+  } finally { if (queue.length) queue.shift()(); else busy--; }
 }
 
 // The list endpoint tells us which connectors this Sprite may use.
