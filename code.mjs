@@ -33,9 +33,25 @@ export function smells(files) {
   return out.slice(0, 6);
 }
 
-// Comments by other people that came after the author's last word. Robots don't count.
+// Some robots use a normal account, so their names have to give them away.
+const ROBOT = /(\[bot\]|[-_]bot)$|^(codecov-commenter|claassistant|googlebot|coveralls)$/i;
+export const human = u => !!u && u.type !== 'Bot' && !ROBOT.test(u.login);
+
+// Who said yes, who wants changes, and who was asked but hasn't looked yet. Each reviewer's latest verdict counts,
+// and asking someone again cancels their old one. A plain comment is not a verdict.
+export function verdicts(author, reviews, asked = [], teams = []) {
+  const last = new Map();
+  for (const r of [...reviews].sort((a, b) => Date.parse(a.submitted_at) - Date.parse(b.submitted_at)))
+    if (human(r.user) && r.user.login !== author && ['APPROVED', 'CHANGES_REQUESTED', 'DISMISSED'].includes(r.state)) last.set(r.user.login, r.state);
+  const pending = asked.filter(human).map(u => u.login);
+  pending.forEach(n => last.delete(n));
+  const said = state => [...last].filter(([, s]) => s === state).map(([n]) => n);
+  return { approvedBy: said('APPROVED'), changesBy: said('CHANGES_REQUESTED'), asked: [...pending, ...teams.map(t => t.name)] };
+}
+
+// Comments by other people that came after the author's last word. Robots don't count, and "looks good" on an approval needs no answer.
 export function unanswered(author, comments) {
-  const real = comments.filter(c => c.user && c.user.type !== 'Bot' && !/\[bot\]$/.test(c.user.login) && String(c.body ?? '').trim());
+  const real = comments.filter(c => human(c.user) && c.state !== 'APPROVED' && String(c.body ?? '').trim());
   const at = c => Date.parse(c.submitted_at ?? c.created_at) || 0;
   const lastWord = Math.max(0, ...real.filter(c => c.user.login === author).map(at));
   return real.filter(c => c.user.login !== author && at(c) > lastWord).sort((a, b) => at(a) - at(b)).map(c => ({

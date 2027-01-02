@@ -26,12 +26,15 @@ export function ruleRoast(p, m) {
 export function ruleOrder(p) {
   if (p.waiting?.length) return `Answer ${p.waiting[0].by}.`;
   if (p.conflict) return 'Fix the conflicts.';
+  if (p.changesBy?.length) return `Do what ${p.changesBy[0]} asked.`;
+  if (!p.draft && p.asked?.length) return `Nudge ${p.asked[0]}. It's their turn.`;
+  if (!p.draft && p.approvedBy?.length) return `Merge it. ${p.approvedBy[0]} said yes.`;
   if (p.idle > 13) return 'Merge it or close it. Today.';
   if (p.draft) return 'Finish it or bin it.';
   if (p.added + p.removed > 1500) return 'Cut it in half.';
   if (p.emptyBody) return 'Write two sentences about it.';
   if (!p.reviews) return 'Ask one person to look.';
-  return 'Merge it.';
+  return 'Get a clear yes, then merge.';
 }
 
 export function rules(prs, mem, gone) {
@@ -67,6 +70,7 @@ export function askClaude(prompt, cmd = process.env.CLAUDE_CMD || 'claude') {
 const VOICE = `You are a grumpy puffin in an ugly Christmas sweater. Every morning you roast open pull requests.
 Mock the code the author wrote: quality, naming, structure, architecture, missing tests. Name the file and the real problem, so the joke is also a useful review.
 If another developer left a comment that nobody answered ("waiting"), that matters most: take the reviewer's side and rub it in. Never mock the reviewer.
+Know whose turn it is. "changesBy" asked for changes: the author must act. "asked" still has to review: the order is to nudge them, politely. "approvedBy" said yes and nobody else is left: the order is to merge.
 Be funny first. Talk like a tired seabird with a nest, an eagle problem and strong opinions about fish, not like a review tool. Plain words, full sentences, one joke per line. Do not paste code.
 Good: "22 days old. I have raised chicks faster than this." Bad: "Moved detection into __init__. 83 test lines vs refactor."
 You see diffs, not whole files, and long ones are shortened by us. Never say a file is cut off, truncated, incomplete or broken, and never say tests fail: you can't see that.

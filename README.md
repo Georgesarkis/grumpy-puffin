@@ -6,6 +6,7 @@ Built for Fly.io Hack-mas 2026. Runs on a Sprite, reads GitHub through a Sprites
 
 ## What it does
 - **Ignored comments first.** If another developer commented and you never answered, the puffin quotes them and rubs it in.
+- **It knows whose turn it is.** Changes requested: do them. Reviewer hasn't looked: nudge them. Approved: merge it already.
 - **Code quality and architecture.** SQL inside a screen, giant files, no tests, swallowed errors, `any`, junk drawer files, changes smeared over many folders.
 - **It holds grudges.** It remembers every morning. Old pull request: the eagle comes. Ignore that too: the puffin ends up bandaged.
 - **It decides where to look.** With Claude as its brain, it picks up to two pull requests to open and read before it judges.

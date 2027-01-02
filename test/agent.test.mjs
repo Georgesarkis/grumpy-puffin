@@ -69,7 +69,7 @@ test('the model program is started with all tools off', async () => {
 });
 test('an empty list is calm', () => { assert.equal(mood([], {}, null), 'calm'); assert.match(rules([], {}, []).speech, /Suspicious/); });
 
-const { smells, unanswered } = await import('../code.mjs');
+const { smells, unanswered, verdicts } = await import('../code.mjs');
 const who = (login, day, body, type = 'User') => ({ user: { login, type }, created_at: ago(day), body });
 test('only real, unanswered comments from other people count', () => {
   const c = [who('me', 5, 'done'), who('ann', 7, 'old, answered'), who('ann', 2, 'Why no tests?'), who('ci[bot]', 1, 'Build ok', 'Bot'), who('bo', 1, '  ')];
@@ -121,4 +121,27 @@ test('many pull requests: never more than four calls at once, and a refused call
   await new Promise(ok => srv.listen(0, '127.0.0.1', ok));
   const r = await readPulls(`http://127.0.0.1:${srv.address().port}`, ['me/big']); srv.close();
   assert.equal(r.prs.length, 10); assert.equal(most, 4); assert.equal(refused, 2);
+});
+
+test('it knows whose turn it is', () => {
+  const u = (login, type = 'User') => ({ login, type }), rv = (login, day, state, type) => ({ user: u(login, type), submitted_at: ago(day), state, body: '' });
+  const v = verdicts('me', [rv('ann', 1, 'APPROVED'), rv('ann', 5, 'CHANGES_REQUESTED'), rv('ann', 0, 'COMMENTED'), rv('bo', 3, 'CHANGES_REQUESTED'), rv('cy', 2, 'APPROVED'), rv('cy', 1, 'DISMISSED'), rv('ci', 1, 'APPROVED', 'Bot'), rv('me', 1, 'APPROVED')]);
+  assert.deepEqual(v, { approvedBy: ['ann'], changesBy: ['bo'], asked: [] }, 'latest verdict counts, comments and robots do not');
+  assert.deepEqual(verdicts('me', [rv('bo', 3, 'CHANGES_REQUESTED')], [u('bo'), u('Copilot', 'Bot')], [{ name: 'core' }]), { approvedBy: [], changesBy: [], asked: ['bo', 'core'] }, 'asked again: the old verdict is gone');
+  const order = x => rules([{ ...pr, waiting: [], ...x }], mem, []).roasts[pr.id].order;
+  assert.equal(order({ changesBy: ['bo'], approvedBy: ['ann'] }), 'Do what bo asked.');
+  assert.equal(order({ asked: ['bo'], approvedBy: ['ann'] }), "Nudge bo. It's their turn.");
+  assert.equal(order({ approvedBy: ['ann'], idle: 30 }), 'Merge it. ann said yes.');
+  assert.equal(order({ approvedBy: ['ann'], conflict: true }), 'Fix the conflicts.');
+  assert.equal(order({ reviews: 1 }), 'Get a clear yes, then merge.');
+  assert.equal(order({ asked: ['bo'], draft: true }), 'Finish it or bin it.');
+});
+test('a kind word on an approval is not an ignored comment', () => {
+  const r = { user: { login: 'ann', type: 'User' }, submitted_at: ago(1), body: 'Looks good!' };
+  assert.deepEqual(unanswered('me', [{ ...r, state: 'APPROVED' }]), []);
+  assert.equal(unanswered('me', [{ ...r, state: 'CHANGES_REQUESTED' }]).length, 1);
+});
+test('robots with a normal account do not count as people', () => {
+  const by = login => unanswered('me', [{ user: { login, type: 'User' }, created_at: ago(1), body: 'Coverage: 90%' }]).length;
+  assert.deepEqual(['codecov-commenter', 'CLAassistant', 'k8s-ci-robot-bot', 'abbot', 'ann'].map(by), [0, 0, 0, 1, 1]);
 });

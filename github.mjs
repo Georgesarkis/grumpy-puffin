@@ -1,6 +1,6 @@
 // Reads GitHub through the Sprites connector. The Sprite never holds a GitHub key.
 // Only GET requests are made. Private repositories are always dropped, because the page is public.
-import { smells, unanswered } from './code.mjs';
+import { human, smells, unanswered, verdicts } from './code.mjs';
 const GATEWAY = process.env.GATEWAY || 'https://api.sprites.dev/v1/gateway';
 const MAX_PRS = 12;
 
@@ -53,15 +53,16 @@ export async function readPulls(base, repos = (process.env.REPOS || '').split(',
   const prs = await Promise.all(oldest.slice(0, MAX_PRS).map(async p => {
     const at = `${base}/repos/${p.repo}/pulls/${p.n}`;
     const [d, reviews, inline, talk, files] = await Promise.all([
-      get(at), get(`${at}/reviews?per_page=50`), get(`${at}/comments?per_page=100&sort=created&direction=desc`),
+      get(at), get(`${at}/reviews?per_page=100`), get(`${at}/comments?per_page=100&sort=created&direction=desc`),
       get(`${base}/repos/${p.repo}/issues/${p.n}/comments?per_page=100`), get(`${at}/files?per_page=60`)
     ]);
     const author = d.user?.login;
     return {
       id: `${p.repo}#${p.n}`, repo: p.repo, number: p.n, url: d.html_url, title: String(d.title).slice(0, 140),
       age: days(d.created_at), idle: days(d.updated_at), draft: !!d.draft, added: d.additions, removed: d.deletions,
-      files: d.changed_files, commits: d.commits, reviews: reviews.filter(r => r.user?.login !== author).length, conflict: d.mergeable_state === 'dirty',
-      emptyBody: !String(d.body || '').trim(), smells: smells(files), waiting: unanswered(author, [...reviews, ...inline, ...talk])
+      files: d.changed_files, commits: d.commits, reviews: reviews.filter(r => human(r.user) && r.user.login !== author).length, conflict: d.mergeable_state === 'dirty',
+      emptyBody: !String(d.body || '').trim(), smells: smells(files), waiting: unanswered(author, [...reviews, ...inline, ...talk]),
+      ...verdicts(author, reviews, d.requested_reviewers, d.requested_teams)
     };
   }));
   return { prs, total: oldest.length };
