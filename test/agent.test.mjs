@@ -30,7 +30,7 @@ const root = `http://127.0.0.1:${fake.address().port}`;
 process.env.GATEWAY = `${root}/gw`;
 const { morning, mood } = await import('../agent.mjs');
 const { think, rules } = await import('../brain.mjs');
-const { readPulls } = await import('../github.mjs');
+const { readPulls, connect } = await import('../github.mjs');
 test.after(() => fake.close());
 
 test('a grudge grows: eagle first, hospital the next morning, relief when it is gone', async () => {
@@ -48,6 +48,12 @@ test('private repositories are never opened, even when named', async () => {
   assert.equal(r.total, 0); assert.ok(!seen.some(s => s.includes('me/secret/pulls')));
 });
 test('it only ever reads from GitHub', () => assert.ok(seen.every(s => s.startsWith('GET '))));
+test('it finds the gateway on both kinds of Sprite', async () => {
+  const good = `${root}/gw`, bad = `${root}/nothing`, want = `${root}/gw/github/c1`;
+  assert.equal(await connect([good, bad]), want);
+  assert.equal(await connect([bad, good]), want);
+  await assert.rejects(connect([bad, bad]), /No connector gateway answered/);
+});
 test('a strange repository name is refused', () => assert.rejects(readPulls(root, ['../../user']), /owner\/name/));
 
 const pr = { id: 'me/x#9', repo: 'me/x', number: 9, title: 't', age: 20, idle: 9, draft: false, added: 9, removed: 0, files: 1, commits: 1, reviews: 0 };
